@@ -1,0 +1,884 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kuis Arsitektur Komputer</title>
+  <style>
+    :root {
+      --bg: #f3f7ff;
+      --card: #ffffff;
+      --ink: #10243d;
+      --muted: #5f6f82;
+      --line: #d7e2f1;
+      --blue: #2563eb;
+      --blue-soft: #eaf1ff;
+      --green: #16803c;
+      --green-soft: #eaf9ef;
+      --red: #b91c1c;
+      --red-soft: #fff1f1;
+      --yellow: #fff8dc;
+      --shadow: 0 14px 34px rgba(15, 35, 60, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #eaf2ff 0%, var(--bg) 45%, #ffffff 100%);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    header {
+      padding: 30px 16px 26px;
+      text-align: center;
+      background: linear-gradient(135deg, #0f766e, #2563eb);
+      color: #ffffff;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 48px);
+      letter-spacing: .2px;
+    }
+    main {
+      width: min(1100px, calc(100% - 26px));
+      margin: 20px auto 46px;
+    }
+    .toolbar {
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      background: rgba(255,255,255,.92);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+    }
+    .score {
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .score span { color: var(--blue); }
+    .reset {
+      border: 0;
+      background: var(--blue);
+      color: white;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .progress {
+      grid-column: 1 / -1;
+      height: 10px;
+      background: #eef3fb;
+      border-radius: 100px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .bar { height: 100%; width: 0%; background: linear-gradient(90deg, #0f766e, #2563eb); transition: width .25s ease; }
+    .question {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      margin: 16px 0;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .q-head {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+    .num {
+      flex: 0 0 auto;
+      min-width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-weight: 900;
+    }
+    .q-text {
+      margin: 0;
+      font-weight: 800;
+      font-size: 18px;
+      white-space: pre-wrap;
+    }
+    .options {
+      display: grid;
+      gap: 10px;
+    }
+    .option {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform .12s ease, background .12s ease, border .12s ease;
+      white-space: pre-wrap;
+    }
+    .option:hover { transform: translateY(-1px); background: #f8fbff; }
+    .option.correct {
+      border-color: rgba(22,128,60,.45);
+      background: var(--green-soft);
+      color: var(--green);
+      font-weight: 800;
+    }
+    .option.wrong {
+      border-color: rgba(185,28,28,.45);
+      background: var(--red-soft);
+      color: var(--red);
+      font-weight: 800;
+    }
+    .option:disabled { cursor: default; }
+    .feedback {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #f8fbff;
+    }
+    .feedback.show { display: block; }
+    .feedback strong { display: block; margin-bottom: 6px; }
+    .feedback.good { background: var(--green-soft); border-color: rgba(22,128,60,.35); }
+    .feedback.bad { background: var(--yellow); border-color: #ead27a; }
+    .answer-line { font-weight: 900; }
+    .note {
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+    @media (max-width: 640px) {
+      main { width: min(100% - 18px, 1100px); }
+      .toolbar { grid-template-columns: 1fr; }
+      .reset { width: 100%; }
+      .q-text { font-size: 16px; }
+      .option { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kuis Arsitektur Komputer</h1>
+  </header>
+  <main>
+    <section class="toolbar" aria-label="Panel skor">
+      <div class="score">Skor: <span id="score">0</span> benar dari <span id="answered">0</span> dijawab. Total soal: <span id="total"></span>.</div>
+      <button class="reset" type="button" onclick="resetQuiz()">Ulangi Kuis</button>
+      <div class="progress"><div id="bar" class="bar"></div></div>
+    </section>
+    <div id="quiz"></div>
+    <p class="note">Klik salah satu opsi. Jawaban benar langsung muncul.</p>
+  </main>
+<script>
+const questions = [
+  {
+    "q": "Alamat yang sedang dieksekusi berada di dalam ...",
+    "options": [
+      "MDR",
+      "MAR",
+      "Akumulator",
+      "Register Instruksi",
+      "Program Counter"
+    ],
+    "answer": "MAR",
+    "explain": "MAR menyimpan alamat memori yang sedang diakses. Pada tahap eksekusi tertentu, alamat yang dipakai untuk membaca atau menulis data berada di MAR."
+  },
+  {
+    "q": "Pada komputer SAP-2, ketika instruksi CALL dilaksanakan, isi Program Counter otomatis disimpan di memori pada lokasi ... sebelum menunjuk ke alamat subrutin.",
+    "options": [
+      "007Eh dan 007Fh",
+      "0000h dan 0001h",
+      "Tergantung PC",
+      "65535d dan 65536d",
+      "FFFEh dan FFFFh"
+    ],
+    "answer": "FFFEh dan FFFFh",
+    "explain": "SAP-2 memakai dua alamat terakhir memori untuk menyimpan return address saat CALL. Dua alamat itu adalah FFFEh dan FFFFh."
+  },
+  {
+    "q": "SAP-2 memiliki instruksi jump yang dapat mengubah urutan program. Instruksi yang menyuruh melakukan lompatan tanpa syarat adalah ...",
+    "options": [
+      "JZ",
+      "JNZ",
+      "JMP",
+      "JM",
+      "JP"
+    ],
+    "answer": "JMP",
+    "explain": "JMP adalah lompatan tanpa syarat. Program langsung pindah ke alamat tujuan tanpa melihat flag."
+  },
+  {
+    "q": "Semua pernyataan berikut ini benar, kecuali ...",
+    "options": [
+      "Pada SAP-2 memungkinkan pemanggilan prosedur",
+      "Pada SAP-2 dimungkinkan pemanggilan nested-procedure",
+      "Pada SAP-3 dimungkinkan pemanggilan nested-procedure",
+      "SAP-2 hanya mempunyai dua lokasi penyimpanan yang dicadangkan untuk operasi tumpukan",
+      "SAP-3 mempunyai lokasi alamat tumpukan fleksibel"
+    ],
+    "answer": "Pada SAP-2 dimungkinkan pemanggilan nested-procedure",
+    "explain": "SAP-2 hanya memiliki lokasi stack tetap untuk return address. Karena itu SAP-2 tidak cocok untuk nested-procedure. SAP-3 lebih fleksibel karena memakai Stack Pointer."
+  },
+  {
+    "q": "Pernyataan di bawah ini yang paling benar, kecuali ...",
+    "options": [
+      "Prinsip kerja MAR sama dengan prinsip kerja MDR",
+      "Berdasarkan jumlah byte, instruksi SAP-3 terdapat 3 jenis",
+      "Bus data antara unit dan Bus W pada SAP-2 dan SAP-3 adalah dwi-arah",
+      "Semua bus pada SAP-2 dan SAP-3 adalah 3-State",
+      "Bus data antar unit pada SAP-2 dan SAP-3 adalah 2-State"
+    ],
+    "answer": "Semua bus pada SAP-2 dan SAP-3 adalah 3-State",
+    "explain": "Tidak semua bus memakai prinsip 3-State. Ada jalur tertentu yang menggunakan bus 2-state, misalnya hubungan akumulator dengan ALU."
+  },
+  {
+    "q": "Fungsi logika sekuensial berikut ini terdapat di dalam komputer SAP-2 maupun SAP-3, kecuali ...",
+    "options": [
+      "Register",
+      "Memory",
+      "Counter",
+      "Ring Counter",
+      "Parallel Adder"
+    ],
+    "answer": "Parallel Adder",
+    "explain": "Register, memori, counter, dan ring counter menyimpan keadaan. Parallel adder hanya menghitung hasil penjumlahan, sehingga termasuk logika kombinasi."
+  },
+  {
+    "q": "Perhatikan program:\nMVI A, 8Bh\nSUI FFh\nCMA\nHLT\nHasil akhir program tersebut adalah ...",
+    "options": [
+      "Acc = 70h",
+      "Acc = 1110 1100b",
+      "Acc = 0001 0011b",
+      "Acc = 1000 1100b",
+      "Acc = 73h"
+    ],
+    "answer": "Acc = 73h",
+    "explain": "8Bh dikurangi FFh menghasilkan 8Ch. Instruksi CMA membalik semua bit 8Ch, sehingga hasil akhirnya 73h."
+  },
+  {
+    "q": "Alamat yang akan dieksekusi tersimpan di ...",
+    "options": [
+      "Program Counter",
+      "MAR",
+      "Memori",
+      "MDR",
+      "Register Instruksi"
+    ],
+    "answer": "Program Counter",
+    "explain": "Program Counter atau PC menyimpan alamat instruksi berikutnya yang akan diambil dan dieksekusi."
+  },
+  {
+    "q": "Delay pada komputer SAP-2 dapat dilakukan dengan mengeksekusi instruksi ... berulang kali.",
+    "options": [
+      "NOP",
+      "CMA",
+      "RET",
+      "HLT",
+      "CALL"
+    ],
+    "answer": "NOP",
+    "explain": "NOP berarti No Operation. Instruksi ini tidak mengubah data, tetapi tetap memakan waktu eksekusi. Karena itu NOP bisa dipakai untuk delay."
+  },
+  {
+    "q": "Salah satu cara meningkatkan kinerja komputer SAP-2 adalah mengurangi pengaksesan RAM. Karena itu dilakukan penambahan jumlah ...",
+    "options": [
+      "register",
+      "bit alamat",
+      "bit register",
+      "jalur bus",
+      "bit PC"
+    ],
+    "answer": "register",
+    "explain": "Semakin banyak register, semakin banyak data bisa disimpan dekat CPU. Program tidak perlu terlalu sering mengakses RAM."
+  },
+  {
+    "q": "Berikut ini adalah perubahan dalam evolusi komputer dari SAP-2 ke SAP-3, yaitu ...",
+    "options": [
+      "bus register 2 arah",
+      "terdapat flag register",
+      "register berpasangan",
+      "alamat 16 bit",
+      "MAR"
+    ],
+    "answer": "register berpasangan",
+    "explain": "SAP-3 mengenal pasangan register seperti BC, DE, dan HL. Pasangan ini membantu operasi 16-bit."
+  },
+  {
+    "q": "Programmer sering kesulitan membayangkan ke lokasi memori berapa lompatan akan dilakukan. Karena itu sebaiknya digunakan ...",
+    "options": [
+      "alamat",
+      "call",
+      "jump",
+      "label",
+      "alamat heksa"
+    ],
+    "answer": "label",
+    "explain": "Label memberi nama pada lokasi program. Programmer cukup menulis nama label, bukan menghitung alamat memori secara manual."
+  },
+  {
+    "q": "Register pada SAP-2 yang berfungsi menyimpan sementara data yang dibaca dari memori atau yang akan dituliskan pada memori adalah ...",
+    "options": [
+      "TMP",
+      "B",
+      "C",
+      "Flag",
+      "Akumulator"
+    ],
+    "answer": "TMP",
+    "explain": "TMP adalah register sementara. Ia membantu menahan data sebentar saat data berpindah dari atau ke memori."
+  },
+  {
+    "q": "Berikut ini dihubungkan oleh bus 2-keadaan pada SAP-2 ...",
+    "options": [
+      "MDR - Akumulator",
+      "Memori - IR",
+      "Akumulator - ALU",
+      "Akumulator - Register Keluaran",
+      "Register B - Register C"
+    ],
+    "answer": "Akumulator - ALU",
+    "explain": "Hubungan akumulator dengan ALU memakai jalur khusus untuk proses hitung, sehingga tidak sama dengan bus 3-State umum."
+  },
+  {
+    "q": "Perhatikan subrutin:\nXYZ: IN 02H\nANI 04H\nRET\nSubrutin XYZ tersebut menghasilkan ...",
+    "options": [
+      "Acc = XXh",
+      "Acc = 00h = 0000 0000b",
+      "Acc = 04h = 0000 0100b",
+      "Acc = 00h atau 04h",
+      "Acc = 10h"
+    ],
+    "answer": "Acc = 00h atau 04h",
+    "explain": "ANI 04H hanya mengecek bit bernilai 04H. Jika bit itu mati hasilnya 00H. Jika bit itu hidup hasilnya 04H."
+  },
+  {
+    "q": "Berikut ini adalah penamaan label yang salah, kecuali ...",
+    "options": [
+      "7umlah",
+      "Jumlah",
+      "&jumlah",
+      "7jumlah",
+      "_jumlah"
+    ],
+    "answer": "Jumlah",
+    "explain": "Label yang aman diawali huruf. Jumlah valid karena dimulai dengan huruf dan tidak memakai simbol aneh."
+  },
+  {
+    "q": "Instruksi SAP-3 yang dapat digunakan untuk membandingkan isi akumulator dengan sebuah data atau bilangan tertentu adalah ...",
+    "options": [
+      "XRA dan XRI",
+      "CMP dan CPI",
+      "XRA, XRI, CMP, dan CPI",
+      "STC",
+      "CMC"
+    ],
+    "answer": "CMP dan CPI",
+    "explain": "CMP membandingkan akumulator dengan register atau memori. CPI membandingkan akumulator dengan data langsung."
+  },
+  {
+    "q": "Instruksi yang biasanya digunakan untuk menunda pemrosesan data adalah ...",
+    "options": [
+      "NOP",
+      "JNZ",
+      "HLT",
+      "RET",
+      "JM"
+    ],
+    "answer": "NOP",
+    "explain": "NOP tidak melakukan operasi data. Namun CPU tetap menjalankannya, sehingga waktu dapat ditunda sedikit."
+  },
+  {
+    "q": "Lokasi memori tempat menyimpan alamat yang akan dieksekusi setelah program menyelesaikan subrutin pada komputer SAP-3 adalah ...",
+    "options": [
+      "FFFEh dan FFFFh",
+      "SP-1 dan SP-2",
+      "Tergantung isi PSW",
+      "65534d dan 65535d",
+      "Tergantung isi PC"
+    ],
+    "answer": "SP-1 dan SP-2",
+    "explain": "SAP-3 memakai Stack Pointer. Saat CALL, return address disimpan di stack, biasanya pada lokasi yang ditunjuk oleh SP setelah diturunkan."
+  },
+  {
+    "q": "Program inisialisasi komputer SAP-2 disimpan di ROM pada alamat 0000H sampai 07FFH. Ukuran ROM tersebut adalah ...",
+    "options": [
+      "64 KB",
+      "62 KB",
+      "2048 Byte",
+      "2047 Byte",
+      "4096 Byte"
+    ],
+    "answer": "2048 Byte",
+    "explain": "Alamat 0000H sampai 07FFH berjumlah 0800H byte. Nilai 0800H sama dengan 2048 byte."
+  },
+  {
+    "q": "Program untuk soal 21 sampai 25:\nDIY: MVI A, 0Bh\n     MVI C, 6Ah\nLOOP1: INR A\n       DCR C\n       NOP\n       JNZ LOOP1\n       RET\n\nEksekusi dua baris pertama program mengakibatkan ...",
+    "options": [
+      "Acc = 0Bh, C = 6Ah",
+      "Acc = 0Ah, C = 00h",
+      "Acc = 0Ah, C = 97h",
+      "B = 00h, C = 6Ah",
+      "Acc = 0Bh, C = 96h"
+    ],
+    "answer": "Acc = 0Bh, C = 6Ah",
+    "explain": "MVI A, 0Bh mengisi akumulator dengan 0Bh. MVI C, 6Ah mengisi register C dengan 6Ah."
+  },
+  {
+    "q": "Pada program soal 21, ketika baris keempat dieksekusi untuk pertama kali, hasilnya adalah ...",
+    "options": [
+      "A = 08h, C = 6Ah",
+      "A = 09h, C = 01h",
+      "A = 0Bh, C = 69h",
+      "C = FFh",
+      "A = 0Ch, C = 69h"
+    ],
+    "answer": "A = 0Ch, C = 69h",
+    "explain": "Sebelum DCR C, instruksi INR A sudah menaikkan A dari 0Bh menjadi 0Ch. Lalu DCR C menurunkan C dari 6Ah menjadi 69h."
+  },
+  {
+    "q": "Pada akhir program soal 21, instruksi DCR C dieksekusi sebanyak ...",
+    "options": [
+      "69 kali",
+      "96 kali",
+      "151 kali",
+      "68 kali",
+      "106 kali"
+    ],
+    "answer": "106 kali",
+    "explain": "C dimulai dari 6Ah. Nilai 6Ah sama dengan 106 desimal. DCR C berjalan sampai C menjadi 00h, jadi jumlahnya 106 kali."
+  },
+  {
+    "q": "Pada akhir program soal 21, instruksi NOP dieksekusi sebanyak ...",
+    "options": [
+      "68 kali",
+      "69 kali",
+      "106 kali",
+      "96 kali",
+      "97 kali"
+    ],
+    "answer": "106 kali",
+    "explain": "NOP berada di dalam loop. Karena loop berjalan 106 putaran, NOP juga dieksekusi 106 kali."
+  },
+  {
+    "q": "Pada program soal 21, berapa kali program melompat ke LOOP1?",
+    "options": [
+      "105 kali",
+      "106 kali",
+      "1 kali",
+      "0 kali",
+      "107 kali"
+    ],
+    "answer": "105 kali",
+    "explain": "JNZ diperiksa 106 kali. Pada pemeriksaan terakhir C sudah 00h, sehingga tidak melompat. Jadi lompatan terjadi 105 kali."
+  },
+  {
+    "q": "Program untuk soal 26 sampai 30:\n5750h MVI A, FFh\n      LXI SP, 8FF0h\n      MVI H, 75h\n      MVI L, 00h\n      MVI B, 15h\n      MVI C, 02h\n      DAD B\n      PUSH PSW\n      CALL Subrt\n      INX H\n      MOV M, A\n      POP PSW\n      HLT\nSubrt: INR A\nloop: ADD H\n      ADD B\n      ADI 7Eh\n      DCR C\n      JNZ loop\n      RET\n\nInstruksi CALL berada pada alamat ...",
+    "options": [
+      "575Fh",
+      "575Eh",
+      "575Dh",
+      "5760h",
+      "5761h"
+    ],
+    "answer": "575Fh",
+    "explain": "Jika ukuran tiap instruksi dihitung dari alamat 5750h, instruksi CALL mulai tepat pada alamat 575Fh."
+  },
+  {
+    "q": "Pada program soal 26, alamat yang ditinggalkan ketika melayani subrutin adalah ...",
+    "options": [
+      "575Eh",
+      "575Fh",
+      "5760h",
+      "5761h",
+      "5762h"
+    ],
+    "answer": "5762h",
+    "explain": "CALL berukuran 3 byte dan mulai di 575Fh. Setelah CALL selesai dibaca, alamat instruksi berikutnya adalah 5762h. Itulah return address."
+  },
+  {
+    "q": "Pada program soal 26, ketika melayani subrutin, return address disimpan pada lokasi memori ...",
+    "options": [
+      "FFFFh dan FFFEh",
+      "FFFDh dan FFFCh",
+      "8FEDh dan 8FECh",
+      "8FEFh dan 8FEEh",
+      "8FEBh dan 8FEAh"
+    ],
+    "answer": "8FEDh dan 8FECh",
+    "explain": "SP mula-mula 8FF0h. Setelah PUSH PSW, SP turun menjadi 8FEEh. Saat CALL, return address disimpan pada dua lokasi berikutnya, yaitu 8FEDh dan 8FECh."
+  },
+  {
+    "q": "Pada program soal 26, M merujuk ke alamat memori ...",
+    "options": [
+      "7500h",
+      "7501h",
+      "8A02h",
+      "8A04h",
+      "8A03h"
+    ],
+    "answer": "8A03h",
+    "explain": "Setelah DAD B, HL menjadi 8A02h. Setelah kembali dari subrutin, INX H menaikkan HL menjadi 8A03h. Jadi M menunjuk ke alamat 8A03h."
+  },
+  {
+    "q": "Pada program soal 26, isi M di akhir program adalah ...",
+    "options": [
+      "24h",
+      "2Eh",
+      "23h",
+      "13h",
+      "3Ah"
+    ],
+    "answer": "3Ah",
+    "explain": "Subrutin mengubah A sampai bernilai 3Ah. Setelah itu MOV M, A menyimpan 3Ah ke alamat yang ditunjuk oleh HL."
+  },
+  {
+    "q": "Program untuk soal 31 sampai 33:\nLXI B, 9A7DH\nLXI H, 5000H\nPUSH PSW\nPUSH B\nPUSH H\nCALL SUBRT\nPOP H\nPOP B\nPOP PSW\nHLT\nSUBRT: NOP\n       RET\n\nTerdapat berapa kali operasi penumpukan eksplisit pada program di atas?",
+    "options": [
+      "1 kali",
+      "2 kali",
+      "3 kali",
+      "4 kali",
+      "5 kali"
+    ],
+    "answer": "3 kali",
+    "explain": "Instruksi PUSH yang terlihat langsung ada tiga, yaitu PUSH PSW, PUSH B, dan PUSH H. CALL juga menyimpan return address, tetapi bukan instruksi PUSH eksplisit."
+  },
+  {
+    "q": "Pada program soal 31, isi register B dan C tersimpan di alamat ...",
+    "options": [
+      "FFFFh dan FFFEh",
+      "FFFDh dan FFFCh",
+      "FFF9h dan FFF8h",
+      "FFF7h dan FFF6h",
+      "FFFBh dan FFFAh"
+    ],
+    "answer": "FFFDh dan FFFCh",
+    "explain": "B dan C disimpan saat PUSH B. Pada pola alamat soal ini, pasangan BC menempati FFFDh dan FFFCh."
+  },
+  {
+    "q": "Pada program soal 31, alamat yang ditinggalkan saat melayani instruksi CALL disimpan di alamat ...",
+    "options": [
+      "FFFFh dan FFFEh",
+      "FFFDh dan FFFCh",
+      "FFFBh dan FFFAh",
+      "FFF9h dan FFF8h",
+      "FFF7h dan FFF6h"
+    ],
+    "answer": "FFF9h dan FFF8h",
+    "explain": "Setelah tiga operasi PUSH, stack turun beberapa alamat. Saat CALL, return address disimpan pada posisi berikutnya, yaitu FFF9h dan FFF8h."
+  },
+  {
+    "q": "Program untuk soal 34 sampai 36:\nMVI A, 00h\nLXI B, 12ABh\nLXI H, 34CDh\nADD C\nADD L\nMOV L, A\nMVI A, 00h\nADC B\nADD H\nMOV H, A\nHLT\n\nPada saat mengeksekusi baris ke-6, program menghasilkan ...",
+    "options": [
+      "L = A = 78h, CY = 0",
+      "L = A = 88h, CY = 0",
+      "L = A = CDh, CY = 1",
+      "L = A = 88h, CY = 1",
+      "L = A = 78h, CY = 1"
+    ],
+    "answer": "L = A = 78h, CY = 1",
+    "explain": "A mulai 00h. ADD C membuat A = ABh. ADD L membuat A = ABh + CDh = 178h. Yang tersimpan 78h dan CY menjadi 1. MOV L, A membuat L = 78h."
+  },
+  {
+    "q": "Pada program soal 34, saat mengeksekusi baris ke-10, program menghasilkan ...",
+    "options": [
+      "H = A = 46h, CY = 0",
+      "H = A = 47h, CY = 0",
+      "H = A = 45h, CY = 0",
+      "H = A = 46h, CY = 1",
+      "H = A = 47h, CY = 1"
+    ],
+    "answer": "H = A = 47h, CY = 0",
+    "explain": "Setelah MVI A, 00h, carry lama masih 1. ADC B membuat A = 00h + 12h + 1 = 13h. ADD H membuat A = 13h + 34h = 47h."
+  },
+  {
+    "q": "Pada program soal 34, nilai HL dan bit CY di akhir program adalah ...",
+    "options": [
+      "HL = 4678h, CY = 0",
+      "HL = 4678h, CY = 1",
+      "HL = 4778h, CY = 0",
+      "HL = 4788h, CY = 1",
+      "HL = 4778h, CY = 1"
+    ],
+    "answer": "HL = 4778h, CY = 0",
+    "explain": "L sudah menjadi 78h. H kemudian menjadi 47h. Jadi HL = 4778h dan CY terakhir 0."
+  },
+  {
+    "q": "Program untuk soal 37 sampai 39:\nMVI A, 78h\nSUI 98h\nMOV L, A\nMVI A, CDh\nSBI ABh\nMOV H, A\nINX H\nINR A\nMOV M, A\nHLT\n\nIsi register L dan bit CY pada saat baris ke-3 dieksekusi adalah ...",
+    "options": [
+      "L = E0h, CY = 0",
+      "L = E0h, CY = 1",
+      "L = D0h, CY = 0",
+      "L = D0h, CY = 1",
+      "L = F0h, CY = 1"
+    ],
+    "answer": "L = E0h, CY = 1",
+    "explain": "78h dikurangi 98h menghasilkan E0h dengan borrow. Borrow membuat CY = 1. MOV L, A menyimpan E0h ke L."
+  },
+  {
+    "q": "Pada program soal 37, isi register HL dan bit CY pada saat baris ke-6 dieksekusi adalah ...",
+    "options": [
+      "HL = 21F0h, CY = 0",
+      "HL = 21E0h, CY = 0",
+      "HL = 21E0h, CY = 1",
+      "HL = 21F0h, CY = 1",
+      "HL = 20E0h, CY = 0"
+    ],
+    "answer": "HL = 21E0h, CY = 0",
+    "explain": "SBI ABh menghitung CDh dikurangi CY dikurangi ABh. Karena CY sebelumnya 1, hasilnya 21h. H menjadi 21h dan L tetap E0h."
+  },
+  {
+    "q": "Pada program soal 37, lokasi M dan isi M adalah ...",
+    "options": [
+      "M[21E0h] = 20h",
+      "M[21E0h] = 21h",
+      "M[21F0h] = 21h",
+      "M[22E0h] = 22h",
+      "M[21E1h] = 22h"
+    ],
+    "answer": "M[21E1h] = 22h",
+    "explain": "HL awalnya 21E0h. INX H menaikkan HL menjadi 21E1h. INR A menaikkan A dari 21h menjadi 22h. MOV M, A menyimpan 22h ke M[21E1h]."
+  },
+  {
+    "q": "Instruksi IN 02H mengakibatkan isi Akumulator menjadi ...",
+    "options": [
+      "XXXX XXXXB",
+      "02H",
+      "0000 0010B",
+      "0000 00X0B",
+      "XXH"
+    ],
+    "answer": "XXXX XXXXB",
+    "explain": "IN 02H membaca data dari port 02H. Karena nilai input dari port belum diketahui, isi A juga belum pasti."
+  },
+  {
+    "q": "Potongan subrutin untuk soal 41 sampai 44:\nSUBRTN: MVI C, 00H\nLOOP:  DCR C\n       JNZ LOOP\n       RET\n\nInstruksi MVI C, 00H dieksekusi sebanyak ...",
+    "options": [
+      "0",
+      "1",
+      "255",
+      "256",
+      "127"
+    ],
+    "answer": "1",
+    "explain": "MVI C, 00H berada sebelum loop. Instruksi ini hanya dijalankan satu kali saat subrutin dimulai."
+  },
+  {
+    "q": "Pada subrutin soal 41, instruksi RET dieksekusi sebanyak ...",
+    "options": [
+      "0",
+      "1",
+      "127",
+      "255",
+      "256"
+    ],
+    "answer": "1",
+    "explain": "RET berada setelah loop selesai. Setelah C menjadi 00H, program keluar dari loop dan menjalankan RET satu kali."
+  },
+  {
+    "q": "Pada subrutin soal 41, instruksi DCR C dieksekusi sebanyak ...",
+    "options": [
+      "0",
+      "1",
+      "127",
+      "255",
+      "256"
+    ],
+    "answer": "256",
+    "explain": "C mulai dari 00H. Setelah DCR pertama, C menjadi FFH. DCR berjalan terus sampai kembali ke 00H. Totalnya 256 kali."
+  },
+  {
+    "q": "Pada subrutin soal 41, instruksi JNZ LOOP dieksekusi sebanyak ...",
+    "options": [
+      "0",
+      "1",
+      "127",
+      "255",
+      "256"
+    ],
+    "answer": "256",
+    "explain": "JNZ diperiksa setiap selesai DCR. Karena DCR terjadi 256 kali, JNZ juga dieksekusi 256 kali. Lompatan yang benar-benar terjadi hanya 255 kali."
+  },
+  {
+    "q": "Perhatikan potongan program:\nIN 22H\nANI 01H\nPotongan program tersebut mengakibatkan Akumulator menjadi ...",
+    "options": [
+      "22H",
+      "01H",
+      "0010 0010B",
+      "0000 0001B",
+      "0000 000XB"
+    ],
+    "answer": "0000 000XB",
+    "explain": "IN 22H membaca input yang belum pasti. ANI 01H hanya menyisakan bit paling kanan. Hasilnya bisa 0000 0000B atau 0000 0001B, sehingga ditulis 0000 000XB."
+  },
+  {
+    "q": "Program untuk soal 46 dan 47:\nLXI B, ABDCH\nLXI D, 1479H\nLXI H, 0000H\nPUSH B\nPUSH D\nDAD H\nDAD D\nPOP B\nPOP D\n\nPotongan program di atas mengakibatkan ...",
+    "options": [
+      "BC = ABDCH",
+      "DE = 1479H",
+      "BC = DE = ABDCH",
+      "BC = DE = 1479H",
+      "BC = 1479H, DE = ABDCH"
+    ],
+    "answer": "BC = 1479H, DE = ABDCH",
+    "explain": "Stack bekerja LIFO. Data D yang terakhir masuk akan keluar lebih dulu ke B. Jadi BC menjadi 1479H dan DE menjadi ABDCH."
+  },
+  {
+    "q": "Pada program soal 46, nilai HL menjadi ...",
+    "options": [
+      "HL = ABDCH",
+      "HL = 1479H",
+      "HL = 0000H",
+      "BC = ABDCH",
+      "DE = BC = ABDCH"
+    ],
+    "answer": "HL = 1479H",
+    "explain": "HL mulai dari 0000H. DAD H tetap membuat HL 0000H. DAD D menambahkan DE = 1479H ke HL, sehingga HL menjadi 1479H."
+  },
+  {
+    "q": "Program untuk soal 48 sampai 50:\nLXI H, 1234H\nMVI A, 34H\nMVI B, 43H\nMVI C, 21H\nDAD B\nADD H\nADD B\n\nKetika baris ke-5 dieksekusi, isi HL adalah ...",
+    "options": [
+      "1234H",
+      "2468H",
+      "5555H",
+      "4321H",
+      "1268H"
+    ],
+    "answer": "5555H",
+    "explain": "B dan C membentuk BC = 4321H. HL = 1234H. DAD B membuat HL = 1234H + 4321H = 5555H."
+  },
+  {
+    "q": "Pada program soal 48, ketika baris ke-6 dieksekusi, isi A adalah ...",
+    "options": [
+      "46H",
+      "89H",
+      "67H",
+      "34H",
+      "88H"
+    ],
+    "answer": "89H",
+    "explain": "Setelah DAD B, H = 55H. A sebelumnya 34H. ADD H membuat A = 34H + 55H = 89H."
+  },
+  {
+    "q": "Pada program soal 48, ketika baris ke-7 dieksekusi, isi A adalah ...",
+    "options": [
+      "89H",
+      "CCH",
+      "86H",
+      "55H",
+      "DDH"
+    ],
+    "answer": "CCH",
+    "explain": "Setelah baris ke-6, A = 89H. Register B = 43H. ADD B membuat A = 89H + 43H = CCH."
+  }
+];
+const state = questions.map(() => null);
+const quiz = document.getElementById('quiz');
+const scoreEl = document.getElementById('score');
+const answeredEl = document.getElementById('answered');
+const totalEl = document.getElementById('total');
+const barEl = document.getElementById('bar');
+totalEl.textContent = questions.length;
+
+function letter(i) {
+  return String.fromCharCode(65 + i);
+}
+
+function renderQuiz() {
+  quiz.innerHTML = questions.map((item, index) => `
+    <article class="question" id="q${index}">
+      <div class="q-head">
+        <div class="num">${index + 1}</div>
+        <p class="q-text">${escapeHtml(item.q)}</p>
+      </div>
+      <div class="options">
+        ${item.options.map((opt, optIndex) => `
+          <button class="option" type="button" data-q="${index}" data-opt="${escapeAttr(opt)}" onclick="chooseAnswer(${index}, ${optIndex})">
+            ${letter(optIndex)}. ${escapeHtml(opt)}
+          </button>
+        `).join('')}
+      </div>
+      <div class="feedback" id="fb${index}"></div>
+    </article>
+  `).join('');
+  updateScore();
+}
+
+function chooseAnswer(qIndex, optIndex) {
+  if (state[qIndex] !== null) return;
+  const item = questions[qIndex];
+  const chosen = item.options[optIndex];
+  const isCorrect = chosen === item.answer;
+  state[qIndex] = isCorrect;
+
+  const card = document.getElementById(`q${qIndex}`);
+  const buttons = card.querySelectorAll('.option');
+  buttons.forEach(btn => {
+    const value = btn.getAttribute('data-opt');
+    btn.disabled = true;
+    if (value === item.answer) btn.classList.add('correct');
+    if (value === chosen && !isCorrect) btn.classList.add('wrong');
+  });
+
+  const fb = document.getElementById(`fb${qIndex}`);
+  fb.className = 'feedback show ' + (isCorrect ? 'good' : 'bad');
+  fb.innerHTML = `
+    <strong>${isCorrect ? 'Benar.' : 'Belum tepat.'}</strong>
+    <div class="answer-line">Jawaban benar: ${escapeHtml(item.answer)}</div>
+    <div>${escapeHtml(item.explain)}</div>
+  `;
+  updateScore();
+}
+
+function updateScore() {
+  const answered = state.filter(v => v !== null).length;
+  const score = state.filter(v => v === true).length;
+  scoreEl.textContent = score;
+  answeredEl.textContent = answered;
+  barEl.style.width = `${(answered / questions.length) * 100}%`;
+}
+
+function resetQuiz() {
+  for (let i = 0; i < state.length; i++) state[i] = null;
+  renderQuiz();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function escapeAttr(value) {
+  return escapeHtml(value).replaceAll('`', '&#096;');
+}
+
+renderQuiz();
+</script>
+</body>
+</html>
+kuis uas lama.html
+29 KB
